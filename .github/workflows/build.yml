@@ -1,0 +1,67 @@
+name: Build desktop apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    name: Build ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact_name: smart-contract-statistics-windows
+            artifact_path: dist/智能合同周统计.exe
+          - os: macos-latest
+            artifact_name: smart-contract-statistics-macos
+            artifact_path: dist/智能合同周统计.app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Build Windows exe
+        if: runner.os == 'Windows'
+        run: >-
+          pyinstaller
+          --noconfirm
+          --clean
+          --windowed
+          --onefile
+          --name "智能合同周统计"
+          --exclude-module pandas.tests
+          --exclude-module matplotlib
+          --exclude-module pytest
+          smart_contract_statistics_gui.py
+
+      - name: Build macOS app
+        if: runner.os == 'macOS'
+        run: >-
+          pyinstaller
+          --noconfirm
+          --clean
+          --windowed
+          --name "智能合同周统计"
+          --exclude-module pandas.tests
+          --exclude-module matplotlib
+          --exclude-module pytest
+          smart_contract_statistics_gui.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.artifact_path }}
